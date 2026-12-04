@@ -86,9 +86,25 @@ The viewer inherits daemon settings unchanged. If you explicitly configure `AGEN
 
 Press `a` and enter an existing browser's CDP endpoint, such as `http://127.0.0.1:9222`. Your automation client must expose that endpoint first; a browser using only a pipe transport cannot be reached by port. To attach on pane startup, set `HERDR_BROWSER_CDP_URL` or the plugin's `cdp-url` config file.
 
-The pane does not create or close external targets or override their viewport. `t` opens a tab picker. Its console feed is observable by the page, so attachment is not a stealth or zero-footprint operation. Use a local HTTP endpoint or a verified browser WebSocket URL; HTTPS discovery is a known follow-up in the pinned implementation.
+The pane does not create or close external targets or override their viewport. `t` opens a tab picker. Its console feed is observable by the page, so attachment is not a stealth or zero-footprint operation. Direct attach accepts `http://` discovery and browser-level `ws://` URLs. The pinned implementation rejects both `https://` discovery and `wss://` URLs.
 
 For a workspace dedicated to watching an agent, set `HERDR_BROWSER_OBSERVE=1` or write `1` to the `observe` config file before opening the pane. This blocks pane input and link-triggered navigation. The runtime `o` toggle blocks pane input, but in agent-browser mode a modified link click can navigate through the launcher outside the pane. Observe-only is an interaction setting, not an access-control boundary.
+
+### Observe a hosted browser over WSS
+
+Connect agent-browser to the hosted browser, then use the pane's shared-session mode to watch it. Leave the pane's `HERDR_BROWSER_CDP_URL` and `cdp-url` unset so it uses the agent-browser session named in the header.
+
+Set `SESSION` to that session name and load the browser-level WSS URL into `CDP_URL` from your secret store. Start with a fresh session:
+
+```bash
+fixture='data:text/html,%3Ctitle%3Eherdr-hosted-fixture%3C%2Ftitle%3E%3Ch1%3EStudio%20fixture%3C%2Fh1%3E'
+AGENT_BROWSER_CDP="$CDP_URL" agent-browser --session "$SESSION" open "$fixture"
+agent-browser --session "$SESSION" get title
+```
+
+The expected title is `herdr-hosted-fixture`. agent-browser owns the encrypted connection, and the pane can retrieve the active tab through its normal shared-session polling. Keep the complete WSS URL private, including its path and query. Press `q` to leave the viewer while the existing agent-browser session stays open. The plugin's **Close** action also ends the workspace session.
+
+Tested with agent-browser 0.45.0 and the pinned Browser renderer against [an authenticated Cloudbrowser endpoint](https://cloudbrowser.tv/docs/connections#reconnect). The test covered shared-session snapshots and renderer cleanup.
 
 ## Choose a tab
 

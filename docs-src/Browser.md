@@ -92,19 +92,23 @@ For a workspace dedicated to watching an agent, set `HERDR_BROWSER_OBSERVE=1` or
 
 ### Observe a hosted browser over WSS
 
-Connect agent-browser to the hosted browser, then use the pane's shared-session mode to watch it. Leave the pane's `HERDR_BROWSER_CDP_URL` and `cdp-url` unset so it uses the agent-browser session named in the header.
+Connect agent-browser to the hosted Chrome, then watch that session from the pane. Open the viewer in a workspace with direct attach and launch-first disabled. Leave `HERDR_BROWSER_CDP_URL` and the `cdp-url` config file unset.
 
-Set `SESSION` to that session name and load the browser-level WSS URL into `CDP_URL` from your secret store. Start with a fresh session:
+In the shell where you run agent-browser, set `SESSION` to the name in the pane header. Load the browser-level WSS URL into `CDP_URL` from your secret store. Keep shell tracing disabled and use a fresh session:
 
 ```bash
+: "${SESSION:?Set SESSION to the name in the pane header}"
+: "${CDP_URL:?Load the browser-level WSS URL from your secret store}"
 fixture='data:text/html,%3Ctitle%3Eherdr-hosted-fixture%3C%2Ftitle%3E%3Ch1%3EStudio%20fixture%3C%2Fh1%3E'
 AGENT_BROWSER_CDP="$CDP_URL" agent-browser --session "$SESSION" open "$fixture"
 agent-browser --session "$SESSION" get title
 ```
 
-The expected title is `herdr-hosted-fixture`. agent-browser owns the encrypted connection, and the pane can retrieve the active tab through its normal shared-session polling. Keep the complete WSS URL private, including its path and query. Press `q` to leave the viewer while the existing agent-browser session stays open. The plugin's **Close** action also ends the workspace session.
+The expected title is `herdr-hosted-fixture`. With direct attach unset, the renderer uses the existing named agent-browser session to read its active tab and capture snapshots. The WSS connection belongs to agent-browser. Keep the complete URL private, including its path and query.
 
-Tested with agent-browser 0.45.0 and the pinned Browser renderer against [an authenticated Cloudbrowser endpoint](https://cloudbrowser.tv/docs/connections#reconnect). The test covered shared-session snapshots and renderer cleanup.
+Press `q` to exit the viewer while keeping the existing agent-browser session available. Use the plugin's **Close** action when you also want to end that workspace's agent-browser session. Use your provider's controls to stop a hosted browser when needed.
+
+The pinned renderer captured a snapshot, picked up a title change and left the shared session available after cleanup with agent-browser 0.45.0 and [an authenticated Cloudbrowser endpoint](https://cloudbrowser.tv/docs/connections#reconnect). This test exercised the renderer directly.
 
 ## Choose a tab
 
